@@ -299,8 +299,16 @@
             
             // 2. 主标题 (Level 1) - 绝对视觉核心
             ctx.save();
-            const mainTitleSize = baseWidth * 0.25; 
-            // 核心书法字体栈：马善政 > 志莽行 > 楷体
+            let mainTitleSize = baseWidth * 0.25;
+            
+            if (config.mainTitle.length > 2) mainTitleSize = baseWidth * 0.2;
+            if (config.mainTitle.length > 4) mainTitleSize = baseWidth * 0.16;
+            if (config.mainTitle.length > 6) mainTitleSize = baseWidth * 0.12;
+            if (config.mainTitle.length > 8) mainTitleSize = baseWidth * 0.1;
+            
+            const minMainTitleSize = 80;
+            if (mainTitleSize < minMainTitleSize) mainTitleSize = minMainTitleSize;
+            
             ctx.font = `400 ${mainTitleSize}px "Ma Shan Zheng", "Zhi Mang Xing", "Kaiti", "STKaiti", serif`;
             
             // --- 多层渲染逻辑 ---

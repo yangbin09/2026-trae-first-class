@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>蛇年新春贺卡 - 臻美珍藏版</title>
+    <style>
+        /* 引入 Google Fonts 书法字体 */
+        @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&display=swap');
+
+        :root {
+            --primary-gold: #d4af37;
+            --dark-red: #2b0505;
+            --bright-red: #a31818;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--dark-red);
+            font-family: "PingFang SC", "Hiragino Sans GB", "STKaiti", "KaiTi", serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 截图模式样式覆盖 - Zero-Overflow */
+        body.screenshot-mode {
+            background-color: transparent !important;
+        }
+        body.screenshot-mode #canvas-container {
+            align-items: flex-start;
+            justify-content: flex-start;
+            box-shadow: none !important;
+            border-radius: 0;
+            transform: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        body.screenshot-mode canvas {
+            margin: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            max-width: none !important;
+            max-height: none !important;
+            display: block !important;
+        }
+        body.screenshot-mode .controls {
+            display: none !important;
+        }
+
+        #canvas-container {
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 20px 80px rgba(0, 0, 0, 0.7);
+            border-radius: 4px;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            display: block;
+            /* 保持比例 */
+            max-width: 100%;
+            max-height: 100vh;
+            object-fit: contain;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 40px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .btn {
+            pointer-events: auto;
+            background: linear-gradient(135deg, #ffd700 0%, #d4af37 100%);
+            color: #5e0a0a;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            padding: 14px 40px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 600;
+            font-family: "KaiTi", "STKaiti", serif;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(4px);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container">
+        <canvas id="posterCanvas"></canvas>
+        <div class="controls">
+            <button class="btn" onclick="saveImage()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                保存海报
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 📝 配置区域
+         */
+        const config = {
+            mainTitle: "万事顺意",     
+            subTitle: "老陈",  
+            blessing: "蛇年大吉 · 万事胜意",          
+            footer: "小阳 敬贺",      
+            downloadFileName: "老陈_v1.png", 
+            colors: {
+                gold: '#FFD700',        // 纯金
+                bronze: '#8a5a0a',      // 古铜色 (用于描边)
+                champagne: '#FFF8E7',   // 香槟白
+                textShadow: 'rgba(0, 0, 0, 0.8)', // 加深阴影
+            }
+        };
+
+        const canvas = document.getElementById('posterCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 物理尺寸约束 (750x1334)
+        const baseWidth = 750;
+        const baseHeight = 1334;
+        // 高清渲染倍率
+        const dpr = 2; 
+
+        // 背景图
+        const bgImage = new Image();
+        let bgLoaded = false;
+
+        function init() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('mode') === 'screenshot') {
+                document.body.classList.add('screenshot-mode');
+            }
+            
+            // 1. 先检查图片加载
+            bgImage.onload = () => {
+                bgLoaded = true;
+                // 2. 关键：等待所有 Web 字体加载完毕
+                document.fonts.ready.then(() => {
+                    console.log('WebFonts loaded, starting render...');
+                    resize();
+                });
+            };
+            
+            bgImage.onerror = () => {
+                console.error("背景图片加载失败");
+                bgLoaded = true; // 即使失败也允许渲染文字
+                resize(); 
+            };
+            
+            // 引用本地图片
+            bgImage.src = './img/haibao.png';
+            
+            window.addEventListener('resize', resize);
+        }
+
+        function resize() {
+            const isScreenshot = document.body.classList.contains('screenshot-mode');
+            
+            // 设置 Canvas 实际像素 (高清)
+            canvas.width = baseWidth * dpr;
+            canvas.height = baseHeight * dpr;
+            
+            if (isScreenshot) {
+                // 截图模式：强制铺满视口
+                canvas.style.width = '100vw';
+                canvas.style.height = '100vh';
+            } else {
+                // 预览模式：保持比例适应窗口
+                const cw = window.innerWidth;
+                const ch = window.innerHeight;
+                const margin = 40;
+                const scale = Math.min((cw - margin) / baseWidth, (ch - margin) / baseHeight);
+                canvas.style.width = `${baseWidth * scale}px`;
+                canvas.style.height = `${baseHeight * scale}px`;
+            }
+
+            // 统一缩放坐标系
+            ctx.scale(dpr, dpr);
+            draw();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, baseWidth, baseHeight);
+
+            // 1. 背景层 (图片 + 强力遮罩)
+            drawBackgroundImage();
+            
+            // 2. 核心元素 (文字)
+            drawMainContent();
+            
+            // 3. 顶层装饰 (金粉 + 边框)
+            drawGoldDust();         
+            drawBorder();           
+        }
+
+        // --- 绘制函数 ---
+
+        function drawBackgroundImage() {
+            if (bgLoaded && bgImage.width > 0) {
+                // Cover 模式绘制图片
+                const imgRatio = bgImage.width / bgImage.height;
+                const canvasRatio = baseWidth / baseHeight;
+                let dw, dh, dx, dy;
+
+                if (imgRatio > canvasRatio) {
+                    dh = baseHeight;
+                    dw = baseHeight * imgRatio;
+                    dx = (baseWidth - dw) / 2; 
+                    dy = 0;
+                } else {
+                    dw = baseWidth;
+                    dh = baseWidth / imgRatio;
+                    dx = 0;
+                    dy = (baseHeight - dh) / 2; 
+                }
+                
+                ctx.drawImage(bgImage, dx, dy, dw, dh);
+                
+                // 黑色遮罩层 (High Contrast)
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'; // 基础压暗
+                ctx.fillRect(0, 0, baseWidth, baseHeight);
+
+                // 叠加渐变遮罩
+                const gradient = ctx.createLinearGradient(0, 0, 0, baseHeight);
+                gradient.addColorStop(0, 'rgba(0,0,0,0.85)');   // 顶部深色
+                gradient.addColorStop(0.35, 'rgba(0,0,0,0.3)'); // 中间透亮
+                gradient.addColorStop(0.65, 'rgba(0,0,0,0.3)'); 
+                gradient.addColorStop(1, 'rgba(0,0,0,0.9)');    // 底部深色
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, baseWidth, baseHeight);
+                
+            } else {
+                // 降级背景
+                ctx.fillStyle = '#2b0505';
+                ctx.fillRect(0, 0, baseWidth, baseHeight);
+            }
+        }
+
+        function drawMainContent() {
+            const cx = baseWidth / 2;
+            const cy = baseHeight * 0.48; 
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // 1. 称呼 (Level 2)
+            // 智能字号调整
+            let subTitleSize = 64;
+            if (config.subTitle.length > 4) subTitleSize = 52;
+            if (config.subTitle.length > 6) subTitleSize = 42;
+
+            // 字体栈：加粗 + 行楷
+            ctx.font = `bold ${subTitleSize}px "STXingkai", "Huawen Xingkai", "STKaiti", "KaiTi", serif`;
+            ctx.fillStyle = config.colors.champagne;
+            ctx.letterSpacing = '0.1em'; 
+            
+            // 阴影增强
+            ctx.shadowColor = config.colors.textShadow;
+            ctx.shadowBlur = 15;
+            ctx.shadowOffsetY = 4;
+            
+            // 手动居中修正 (如果需要)
+            // 这里使用标准居中，因为行楷通常平衡性尚可
+            ctx.fillText(config.subTitle, cx, cy - 220);
+            
+            // 2. 主标题 (Level 1) - 绝对视觉核心
+            ctx.save();
+            let mainTitleSize = baseWidth * 0.25;
+            
+            if (config.mainTitle.length > 2) mainTitleSize = baseWidth * 0.2;
+            if (config.mainTitle.length > 4) mainTitleSize = baseWidth * 0.16;
+            if (config.mainTitle.length > 6) mainTitleSize = baseWidth * 0.12;
+            if (config.mainTitle.length > 8) mainTitleSize = baseWidth * 0.1;
+            
+            const minMainTitleSize = 80;
+            if (mainTitleSize < minMainTitleSize) mainTitleSize = minMainTitleSize;
+            
+            ctx.font = `400 ${mainTitleSize}px "Ma Shan Zheng", "Zhi Mang Xing", "Kaiti", "STKaiti", serif`;
+            
+            // --- 多层渲染逻辑 ---
+            
+            // A. 底层光晕 (Glow)
+            ctx.shadowColor = 'rgba(0,0,0,0.9)';
+            ctx.shadowBlur = 30; // 调高模糊
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 10;
+            ctx.fillStyle = '#000'; // 占位填充，主要为了阴影
+            ctx.fillText(config.mainTitle, cx, cy);
+            
+            // 重置阴影，准备绘制实体
+            ctx.shadowColor = 'transparent';
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
+
+            // B. 金属描边 (Bronze Stroke)
+            ctx.lineWidth = 8; // 厚重边框
+            ctx.strokeStyle = config.colors.bronze;
+            ctx.lineJoin = 'round';
+            ctx.miterLimit = 2;
+            ctx.strokeText(config.mainTitle, cx, cy);
+
+            // C. 再次描边 (Inner Highlight - Optional, 略过以保持整洁)
+
+            // D. 金箔渐变填充 (Gradient Fill)
+            const textGrad = ctx.createLinearGradient(cx - 200, cy - 100, cx + 200, cy + 100);
+            textGrad.addColorStop(0, '#FFF7D6');   // 高光
+            textGrad.addColorStop(0.2, '#FFD700'); // 纯金
+            textGrad.addColorStop(0.5, '#FDB931'); // 暖金
+            textGrad.addColorStop(0.8, '#E4AA05'); // 深金
+            textGrad.addColorStop(1, '#B8860B');   // 阴影
+            
+            ctx.fillStyle = textGrad;
+            ctx.fillText(config.mainTitle, cx, cy);
+            
+            // E. 最终高光修饰 (细微描边)
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.strokeText(config.mainTitle, cx, cy);
+            
+            ctx.restore();
+
+            // 3. 祝福语 (Level 3)
+            ctx.font = `bold 42px "STKaiti", "KaiTi", serif`;
+            ctx.fillStyle = 'rgba(255,255,255,0.95)';
+            ctx.letterSpacing = '0.3em';
+            ctx.shadowColor = 'rgba(0,0,0,0.9)';
+            ctx.shadowBlur = 10;
+            ctx.fillText(config.blessing, cx, cy + 200);
+
+            // 4. 落款印章
+            drawSeal(cx, baseHeight - 150);
+        }
+
+        function drawSeal(x, y) {
+            ctx.save();
+            ctx.translate(x, y);
+            
+            // 印泥色
+            ctx.fillStyle = '#b51818';
+            ctx.shadowColor = 'rgba(0,0,0,0.4)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 4;
+            
+            // 圆角矩形背景
+            const w = 220;
+            const h = 76;
+            ctx.beginPath();
+            ctx.roundRect(-w/2, -h/2, w, h, 12);
+            ctx.fill();
+            
+            // 金边
+            ctx.strokeStyle = '#FFD700';
+            ctx.lineWidth = 2; // 稍微加粗
+            ctx.stroke();
+
+            // 文字
+            ctx.fillStyle = '#FFF';
+            ctx.font = `bold 36px "STKaiti", "KaiTi", serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.letterSpacing = '0'; 
+            ctx.shadowColor = 'transparent';
+            ctx.fillText(config.footer, 0, 2);
+            
+            ctx.restore();
+        }
+
+        function drawGoldDust() {
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            for (let i = 0; i < 60; i++) {
+                const x = Math.random() * baseWidth;
+                const y = Math.random() * baseHeight;
+                const r = Math.random() * 2;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 215, 0, ${Math.random() * 0.6 + 0.4})`;
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // 双线金边 + 云纹转角
+        function drawBorder() {
+            const m = 30; // 边距
+            const w = baseWidth - m*2;
+            const h = baseHeight - m*2;
+            
+            ctx.save();
+            ctx.translate(m, m);
+            
+            // 外线 (粗)
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.8)'; 
+            ctx.lineWidth = 4;
+            ctx.strokeRect(0, 0, w, h);
+            
+            // 内线 (细) - 2:1 比例
+            ctx.lineWidth = 2;
+            ctx.strokeRect(12, 12, w-24, h-24);
+            
+            // 四角云纹
+            drawCornerCloud(0, 0, 0);
+            drawCornerCloud(w, 0, Math.PI/2);
+            drawCornerCloud(w, h, Math.PI);
+            drawCornerCloud(0, h, -Math.PI/2);
+            
+            ctx.restore();
+        }
+
+        function drawCornerCloud(x, y, rot) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rot);
+            
+            ctx.strokeStyle = config.colors.gold;
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.shadowColor = 'rgba(0,0,0,0.5)';
+            ctx.shadowBlur = 4;
+            
+            ctx.beginPath();
+            // 简化的云纹线条
+            ctx.moveTo(0, 60);
+            ctx.quadraticCurveTo(0, 0, 60, 0);
+            ctx.stroke();
+            
+            // 装饰点
+            ctx.fillStyle = config.colors.gold;
+            ctx.beginPath();
+            ctx.arc(10, 10, 4, 0, Math.PI*2);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+
+        function saveImage() {
+            try {
+                const link = document.createElement('a');
+                link.download = config.downloadFileName || '蛇年大吉_新春海报.png';
+                link.href = canvas.toDataURL('image/png', 1.0);
+                link.click();
+            } catch (e) {
+                alert("请长按图片进行保存");
+            }
+        }
+
+        // 启动逻辑已移至 init 函数，通过 onload 触发
+        window.onload = init;
+
+    </script>
+</body>
+</html>
