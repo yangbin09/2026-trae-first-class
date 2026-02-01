@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新春祝福</title>
+    <style>
+        :root {
+            --bg-color: #b90504;
+            --border-color: #dcb35c;
+            --text-color: #ffd700;
+            --accent-color: #fff4c3;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 50% 30%, #d41e1e 0%, transparent 60%),
+                repeating-linear-gradient(45deg, rgba(0,0,0,0.02) 0px, rgba(0,0,0,0.02) 2px, transparent 2px, transparent 10px);
+            font-family: "KaiTi", "STKaiti", "Playfair Display", serif;
+            overflow: hidden;
+            color: var(--text-color);
+        }
+
+        .container {
+            position: relative;
+            width: 90%;
+            max-width: 600px;
+            height: 85vh;
+            border: 4px solid var(--border-color);
+            box-shadow: 0 0 30px rgba(0,0,0,0.3), inset 0 0 50px rgba(139, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            box-sizing: border-box;
+            background: rgba(100, 0, 0, 0.1);
+        }
+
+        /* 内边框装饰 */
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 10px; left: 10px; right: 10px; bottom: 10px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            pointer-events: none;
+        }
+
+        /* 四角花纹 - 简化版 CSS 实现 */
+        .corner {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border-color);
+            transition: all 1s ease;
+        }
+        .top-left { top: -4px; left: -4px; border-right: none; border-bottom: none; }
+        .top-right { top: -4px; right: -4px; border-left: none; border-bottom: none; }
+        .bottom-left { bottom: -4px; left: -4px; border-right: none; border-top: none; }
+        .bottom-right { bottom: -4px; right: -4px; border-left: none; border-top: none; }
+
+        .main-content {
+            text-align: center;
+            z-index: 10;
+        }
+
+        .title-group {
+            margin-bottom: 40px;
+            animation: slideUp 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .greeting-to {
+            font-size: 1.5rem;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+            color: var(--accent-color);
+        }
+
+        .main-title {
+            font-size: 5rem;
+            font-weight: 900;
+            line-height: 1.2;
+            text-shadow: 2px 2px 0px #8b0000, 4px 4px 10px rgba(0,0,0,0.3);
+            margin: 10px 0;
+            white-space: nowrap;
+            background: linear-gradient(to bottom, #ffd700 0%, #ffaa00 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .sub-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-top: 20px;
+            letter-spacing: 5px;
+            animation: fadeIn 2s ease 0.5s forwards;
+            opacity: 0;
+        }
+
+        .footer {
+            margin-top: 60px;
+            font-size: 1.2rem;
+            opacity: 0;
+            animation: fadeIn 2s ease 1s forwards;
+            border-top: 1px solid rgba(255,215,0,0.3);
+            padding-top: 15px;
+            width: 60%;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* 装饰性灯笼 */
+        .lantern {
+            position: absolute;
+            top: 0;
+            width: 60px;
+            height: 50px;
+            background: #ff3333;
+            border-radius: 30px;
+            border: 2px solid #ffd700;
+            box-shadow: 0 5px 15px rgba(255,0,0,0.4);
+            animation: swing 3s infinite ease-in-out alternate;
+            z-index: 5;
+        }
+        .lantern::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 28px;
+            width: 4px;
+            height: 10px;
+            background: #ffd700;
+        }
+        .lantern::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 20px;
+            width: 20px;
+            height: 20px;
+            border-left: 2px solid #ffd700;
+            border-right: 2px solid #ffd700;
+            box-sizing: border-box;
+        }
+        .l-left { left: 15%; animation-delay: 0s; }
+        .l-right { right: 15%; animation-delay: 1s; }
+
+        /* 动画定义 */
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+        @keyframes swing {
+            0% { transform: rotate(-3deg); }
+            100% { transform: rotate(3deg); }
+        }
+
+        /* 移动端适配 */
+        @media (max-width: 480px) {
+            .main-title { font-size: 3.5rem; }
+            .sub-title { font-size: 1.8rem; }
+            .container { width: 95%; padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="lantern l-left"></div>
+    <div class="lantern l-right"></div>
+
+    <div class="container">
+        <div class="corner top-left"></div>
+        <div class="corner top-right"></div>
+        <div class="corner bottom-left"></div>
+        <div class="corner bottom-right"></div>
+
+        <div class="main-content">
+            <div class="title-group">
+                <div class="greeting-to">聪哥</div>
+                <div class="main-title">鸿运当头</div>
+            </div>
+            
+            <div class="sub-title">蛇年大吉</div>
+            
+            <div class="footer">
+                小阳 敬贺
+            </div>
+        </div>
+    </div>
+</body>
+</html>
